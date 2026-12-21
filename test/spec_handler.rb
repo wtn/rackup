@@ -88,4 +88,43 @@ describe Rackup::Handler do
       ENV['RACK_HANDLER'] = saved_env[1]
     end
   end
+
+  it "list puma and falcon as the default server names" do
+    Rackup::Handler.server_names.must_equal [:puma, :falcon]
+  end
+
+  it "pick prepended server names in default ahead of puma" do
+    saved_handlers = Rackup::Handler.instance_variable_get(:@handlers).dup
+    saved_names = Rackup::Handler.server_names.dup
+    saved_env = [ENV.delete('RACKUP_HANDLER'), ENV.delete('RACK_HANDLER')]
+    orig_require = Rackup::Handler.method(:require_handler)
+    begin
+      Rackup::Handler.instance_variable_set(:@handlers, {})
+      Rackup::Handler.define_singleton_method(:require_handler) { |*| raise LoadError }
+
+      fake_puma, fake_webrick = Class.new, Class.new
+      Rackup::Handler.register(:puma, fake_puma)
+      Rackup::Handler.register(:webrick, fake_webrick)
+      Rackup::Handler.register(:rock_lobster, RockLobster)
+      Rackup::Handler.default.must_equal fake_puma
+
+      Rackup::Handler.server_names.unshift(:rock_lobster)
+      Rackup::Handler.default.must_equal RockLobster
+
+      Rackup::Handler.server_names.unshift('missing')
+      Rackup::Handler.default.must_equal RockLobster
+
+      Rackup::Handler.server_names.replace([:webrick])
+      Rackup::Handler.default.must_equal fake_webrick
+
+      ENV['RACKUP_HANDLER'] = 'puma'
+      Rackup::Handler.default.must_equal fake_puma
+    ensure
+      Rackup::Handler.define_singleton_method(:require_handler, orig_require)
+      Rackup::Handler.instance_variable_set(:@handlers, saved_handlers)
+      Rackup::Handler.server_names.replace(saved_names)
+      ENV['RACKUP_HANDLER'] = saved_env[0]
+      ENV['RACK_HANDLER'] = saved_env[1]
+    end
+  end
 end
