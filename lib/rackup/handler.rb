@@ -58,10 +58,18 @@ module Rackup
     RACK_HANDLER = 'RACK_HANDLER'
     RACKUP_HANDLER = 'RACKUP_HANDLER'
 
-    SERVER_NAMES = %i(puma falcon).freeze
     FALLBACK_SERVER_NAMES = %i(webrick).freeze
     NON_DEFAULT_HANDLERS = %i(cgi webrick).freeze
-    private_constant :SERVER_NAMES, :FALLBACK_SERVER_NAMES, :NON_DEFAULT_HANDLERS
+    private_constant :FALLBACK_SERVER_NAMES, :NON_DEFAULT_HANDLERS
+
+    @server_names = %i(puma falcon)
+
+    # Servers tried first by `default`, in order. Prepend to prefer another server:
+    #
+    #   > Rackup::Handler.server_names.unshift(:iodine)
+    def self.server_names
+      @server_names
+    end
 
     # Select first available Rack handler given an `Array` of server names.
     # Raises `LoadError` if no handler was found.
@@ -91,7 +99,7 @@ module Rackup
         self.get(rack_handler)
       else
         registered = @handlers.keys - NON_DEFAULT_HANDLERS
-        pick(SERVER_NAMES | registered | FALLBACK_SERVER_NAMES)
+        pick(server_names.map(&:to_sym) | registered | FALLBACK_SERVER_NAMES)
       end
     end
 

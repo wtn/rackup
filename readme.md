@@ -42,6 +42,12 @@ handler.run(app, **options)
 
 Do not require specific handlers or assume they will exist/work. Instead, use the `default` method to get the best available handler.
 
+The `default` method tries the servers in `Rackup::Handler.server_names` (puma, then falcon), then other registered handlers, then webrick. To prefer another server, prepend its name:
+
+``` ruby
+Rackup::Handler.server_names.unshift(:iodine)
+```
+
 ## (Soft) Deprecation
 
 For a long time, `rackup` (the executable and implementation) was part of `rack`, and `webrick` was the default server, included with Ruby. It made it easy to run a Rack application without having to worry about the details of the server - great for documentation and demos.
